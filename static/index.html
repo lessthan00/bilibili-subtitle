@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>B站字幕工坊 · 合集字幕批量提取</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="历史合集与搜索">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">字</div>
+        <div>
+          <div class="brand-name">B站字幕工坊</div>
+          <div class="brand-sub">合集 · 系列 · 多 P 字幕提取</div>
+        </div>
+      </div>
+
+      <button id="cookieStatusBtn" class="cookie-pill" type="button" title="管理 B 站登录 Cookie">
+        <span id="cookieDot" class="status-dot dot-warn" aria-hidden="true"></span>
+        <span id="cookieSummaryText">Cookie 未配置</span>
+      </button>
+
+      <form id="searchForm" class="search-box" role="search">
+        <input id="searchInput" type="search" placeholder="搜索历史标题或字幕正文…" autocomplete="off">
+        <button id="searchClearBtn" class="btn-icon hidden" type="button" title="清空搜索">×</button>
+      </form>
+
+      <div class="sidebar-section-header">
+        <span>历史记录</span>
+        <span id="historyCount" class="count-badge">0</span>
+      </div>
+      <div id="collectionsList" class="collections-list" aria-live="polite"></div>
+
+      <div class="sidebar-footer">
+        <span class="muted-xs">仅提取官方/AI 字幕 · 低频串行</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <form id="resolveForm" class="resolve-form">
+          <input
+            id="urlInput"
+            type="text"
+            placeholder="粘贴 B 站合集、系列、视频链接、b23.tv 短链或 BV / av 号…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="B 站链接或视频编号"
+          >
+          <button id="resolveBtn" class="btn btn-primary" type="submit">解析选集</button>
+        </form>
+        <button id="openCookieModalBtn" class="btn btn-secondary" type="button">Cookie 管理</button>
+      </header>
+
+      <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <section id="emptyView" class="empty-view">
+        <div class="hero-card">
+          <h1>低频稳妥的 B 站字幕批量提取</h1>
+          <p class="hero-lead">
+            先解析选集并勾选目标视频，再串行抓取全部可用字幕轨；支持多轨切换、本地 SQLite 历史检索与单条 / 合集 ZIP 多格式导出。
+          </p>
+          <div class="step-grid">
+            <div class="step-card">
+              <div class="step-num">1</div>
+              <h3>解析链接</h3>
+              <p>支持合集（season）、系列（series）、单视频/多 P（BV / av）以及 b23.tv 短链。单视频若隶属合集可一键展开整套。</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">2</div>
+              <h3>勾选抓取</h3>
+              <p>默认串行低频并发并自动随机抖动；遇 412 / 429 或登录失效立即暂停，绝不自动绕过风控。</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">3</div>
+              <h3>切轨导出</h3>
+              <p>保留全部可用语言轨（默认：人工中字 &gt; AI 中字 &gt; 英文 &gt; 其他），支持 MD、SRT、VTT、TXT、JSON 与 ZIP 打包（含 00-index.md）。</p>
+            </div>
+          </div>
+          <div class="example-box">
+            <div class="muted-xs">支持示例格式：</div>
+            <div class="example-chips">
+              <button class="chip-btn" type="button" data-sample="https://space.bilibili.com/123456/lists/78910?type=season">合集链接</button>
+              <button class="chip-btn" type="button" data-sample="https://space.bilibili.com/123456/lists/78910?type=series">系列链接</button>
+              <button class="chip-btn" type="button" data-sample="BV1xx411c7mD">BV 号</button>
+              <button class="chip-btn" type="button" data-sample="https://b23.tv/example">b23.tv 短链</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="searchView" class="panel-view hidden">
+        <div class="view-header">
+          <div>
+            <h2 id="searchTitle">搜索结果</h2>
+            <p id="searchMeta" class="muted"></p>
+          </div>
+          <button id="exitSearchBtn" class="btn btn-secondary" type="button">返回列表</button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+      </section>
+
+      <section id="collectionView" class="panel-view hidden">
+        <div class="collection-header">
+          <div class="collection-meta">
+            <div class="title-row">
+              <span id="colTypeBadge" class="badge badge-accent">合集</span>
+              <h2 id="colTitle"></h2>
+            </div>
+            <div class="meta-row">
+              <span id="colOwner" class="muted"></span>
+              <a id="colSourceLink" class="link-subtle" href="#" target="_blank" rel="noopener noreferrer">在 B 站打开</a>
+              <span id="colStats" class="stats-inline"></span>
+            </div>
+          </div>
+          <div class="collection-actions">
+            <button id="refreshCollectionBtn" class="btn btn-ghost" type="button">重新解析</button>
+            <button id="deleteCollectionBtn" class="btn btn-danger-ghost" type="button">删除记录</button>
+          </div>
+        </div>
+
+        <div id="seasonBanner" class="info-banner hidden">
+          <div id="seasonBannerText"></div>
+          <button id="expandSeasonBtn" class="btn btn-primary btn-sm" type="button">一键展开整套合集</button>
+        </div>
+
+        <div id="jobCard" class="job-card hidden">
+          <div class="job-top">
+            <div class="job-status-group">
+              <span id="jobStatusBadge" class="badge">等待中</span>
+              <span id="jobProgressText" class="job-progress-text">0 / 0</span>
+              <span id="jobCurrentItem" class="muted"></span>
+            </div>
+            <div class="job-buttons">
+              <button id="jobCookieBtn" class="btn btn-secondary btn-sm hidden" type="button">更新 Cookie</button>
+              <button id="jobRetryBtn" class="btn btn-primary btn-sm hidden" type="button">重试未完成</button>
+              <button id="jobCancelBtn" class="btn btn-danger-ghost btn-sm hidden" type="button">取消任务</button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="jobProgressBar" class="progress-fill"></div>
+          </div>
+          <div id="jobCountsLine" class="job-counts muted-xs"></div>
+          <div id="jobErrorLine" class="job-error hidden"></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button id="selectAllBtn" class="btn btn-secondary btn-sm" type="button">全选</button>
+            <button id="invertSelectBtn" class="btn btn-secondary btn-sm" type="button">反选</button>
+            <button id="selectPendingBtn" class="btn btn-secondary btn-sm" type="button">仅选待抓/失败</button>
+            <button id="startJobBtn" class="btn btn-primary btn-sm" type="button">抓取已选 (0)</button>
+            <button id="retryFailedBtn" class="btn btn-secondary btn-sm" type="button">重试失败/待抓</button>
+          </div>
+          <div class="toolbar-group">
+            <select id="zipFormatSelect" aria-label="ZIP 导出格式">
+              <option value="md">ZIP · Markdown</option>
+              <option value="srt">ZIP · SRT</option>
+              <option value="vtt">ZIP · VTT</option>
+              <option value="txt">ZIP · TXT</option>
+              <option value="json">ZIP · JSON</option>
+              <option value="all">ZIP · 全部格式</option>
+            </select>
+            <button id="exportZipBtn" class="btn btn-secondary btn-sm" type="button">导出合集 ZIP</button>
+          </div>
+        </div>
+
+        <div class="workspace-split">
+          <div class="videos-pane">
+            <div class="table-wrap">
+              <table class="videos-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input id="masterCheckbox" type="checkbox" aria-label="全选"></th>
+                    <th class="col-idx">#</th>
+                    <th>标题</th>
+                    <th class="col-bvid">BV / 时长</th>
+                    <th class="col-status">状态</th>
+                    <th class="col-tracks">轨道</th>
+                  </tr>
+                </thead>
+                <tbody id="videosTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside id="previewPane" class="preview-pane">
+            <div id="previewEmpty" class="preview-empty">
+              点击左侧任意视频条目，即可预览字幕内容、切换语言轨道、复制或单条下载。
+            </div>
+            <div id="previewContent" class="preview-content hidden">
+              <div class="preview-header">
+                <h3 id="previewTitle"></h3>
+                <div id="previewSubmeta" class="muted-xs"></div>
+              </div>
+              <div class="preview-controls">
+                <select id="trackSelect" aria-label="选择字幕轨道"></select>
+                <div id="formatTabs" class="format-tabs" role="tablist">
+                  <button type="button" class="tab-btn active" data-format="md">MD</button>
+                  <button type="button" class="tab-btn" data-format="srt">SRT</button>
+                  <button type="button" class="tab-btn" data-format="vtt">VTT</button>
+                  <button type="button" class="tab-btn" data-format="txt">TXT</button>
+                  <button type="button" class="tab-btn" data-format="json">JSON</button>
+                </div>
+              </div>
+              <div class="preview-actions">
+                <input id="previewFilterInput" type="search" placeholder="在当前字幕中筛选关键词…">
+                <button id="copySubtitleBtn" class="btn btn-secondary btn-sm" type="button">复制</button>
+                <a id="downloadSingleLink" class="btn btn-primary btn-sm" href="#">下载</a>
+              </div>
+              <pre id="subtitlePreviewBox" class="subtitle-box"></pre>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="cookieModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cookieModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="cookieModalTitle">B 站 Cookie 管理</h2>
+          <p class="muted-xs">本地原子 0600 文件保存，永不明文回显；支持 5 种导入格式。</p>
+        </div>
+        <button id="closeCookieModalBtn" class="btn-icon" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <div id="cookieCurrentCard" class="cookie-status-card">
+        <div class="cookie-status-top">
+          <span id="modalCookieBadge" class="badge">未配置</span>
+          <span id="modalCookieSource" class="muted-xs"></span>
+          <span id="modalCookieFingerprint" class="mono muted-xs"></span>
+        </div>
+        <div id="modalCookiePreview" class="cookie-preview-text"></div>
+        <div id="modalAuthFields" class="auth-key-row"></div>
+        <div class="cookie-status-actions">
+          <button id="verifyCookieBtn" class="btn btn-secondary btn-sm" type="button">验证登录态</button>
+          <button id="deleteCookieBtn" class="btn btn-danger-ghost btn-sm" type="button">清除本地 Cookie</button>
+        </div>
+        <div id="verifyResultBox" class="verify-result hidden"></div>
+      </div>
+
+      <form id="cookieUploadForm" class="cookie-form">
+        <label for="cookieTextarea" class="form-label">粘贴 Cookie 内容（自动识别 Header / HTTP 请求头 / cURL / Netscape / JSON）</label>
+        <textarea
+          id="cookieTextarea"
+          rows="5"
+          placeholder="例如：SESSDATA=...; bili_jct=...; buvid3=...; DedeUserID=..."
+          spellcheck="false"
+        ></textarea>
+        <div class="file-row">
+          <label class="file-label" for="cookieFileInput">
+            <span>或上传 Cookie 文件（≤ 2 MB）</span>
+            <input id="cookieFileInput" type="file" accept=".txt,.json,.cookies,.curl,.log,text/plain,application/json">
+          </label>
+          <span id="cookieFileName" class="muted-xs"></span>
+        </div>
+        <div id="cookieFormWarnings" class="warnings-box hidden"></div>
+        <div class="modal-footer">
+          <button id="saveCookieBtn" class="btn btn-primary" type="submit">解析并保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

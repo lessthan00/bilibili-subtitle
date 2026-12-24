@@ -1,0 +1,31 @@
+# Runtime data & secrets (NEVER commit)
+data/
+DESIGN.md
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+*cookie*
+!*cookie_parser.py
+!*core_cookie*.py
+*state*.json
+*.pem
+*.key
+
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+*~

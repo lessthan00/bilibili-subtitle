@@ -1,0 +1,18 @@
+[Unit]
+Description=Bilibili Subtitle Extractor Web Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/bilibili-subtitle
+Environment="PATH=%h/bilibili-subtitle/.venv/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=%h/bilibili-subtitle/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8960 --proxy-headers --forwarded-allow-ips=127.0.0.1 --timeout-graceful-shutdown 5
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
